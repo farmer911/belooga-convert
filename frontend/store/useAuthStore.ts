@@ -1,24 +1,57 @@
-import { create } from 'zustand'
+import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
 
 interface AuthState {
-  user: { email: string; token: string } | null;
-  isLoading: boolean;
-  login: (email: string, token: string) => void;
+  token: string | null;
+  refreshToken: string | null;
+  user: any | null;
+  isAuthenticated: boolean;
+  login: (token: string, refreshToken: string, user: any) => void;
   logout: () => void;
-  setLoading: (status: boolean) => void;
+  refreshTokens: () => Promise<boolean>;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
-  user: null, // Hydrates from localStorage later
-  isLoading: false,
-  login: (email, token) => {
-    localStorage.setItem('auth_token', token);
-    set({ user: { email, token }, isLoading: false });
-  },
-  logout: () => {
-    localStorage.removeItem('auth_token');
-    localStorage.setItem('is_logout', 'yes'); // Legacy parity line from login.duck.tsx
-    set({ user: null });
-  },
-  setLoading: (status) => set({ isLoading: status })
-}))
+export const useAuthStore = create<AuthState>()(
+  persist(
+    (set, get) => ({
+      token: null,
+      refreshToken: null,
+      user: null,
+      isAuthenticated: false,
+      login: (token, refreshToken, user) => set({ token, refreshToken, user, isAuthenticated: true }),
+      logout: () => set({ token: null, refreshToken: null, user: null, isAuthenticated: false }),
+      refreshTokens: async () => {
+        const { refreshToken } = get();
+        if (!refreshToken) return false;
+        try {
+          const res = await fetch('http://localhost:8000/api/auth/refresh', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refresh_token: refreshToken })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            set({ token: data.access_token, refreshToken: data.refresh_token });
+            return true;
+          } else {
+            get().logout();
+            return false;
+          }
+        } catch (error) {
+          get().logout();
+          return false;
+        }
+      }
+    }),
+    {
+      name: 'auth-storage',
+      storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({ 
+        token: state.token, 
+        refreshToken: state.refreshToken, 
+        user: state.user, 
+        isAuthenticated: state.isAuthenticated 
+      }),
+    }
+  )
+);

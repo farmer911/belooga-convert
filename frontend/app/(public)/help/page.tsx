@@ -7,7 +7,7 @@ export default function HelpPage() {
       <div className="space-y-6 max-w-3xl">
         <div className="border-l-4 border-brand-acid pl-6">
           <h2 className="text-2xl font-black uppercase mb-2">How to build a CV?</h2>
-          <p className="font-mono text-gray-400">Navigate to your Dashboard. Enter the CV Builder. We use direct SQLAlchemy 2.0 selectinload mappings. What you save is instantly synced. Drag and Drop to reorder your experience.</p>
+          <p className="font-mono text-gray-400">Navigate to your Profile. Enter the CV Builder. We use direct SQLAlchemy 2.0 selectinload mappings. What you save is instantly synced. Drag and Drop to reorder your experience.</p>
         </div>
         <div className="border-l-4 border-brand-acid pl-6">
           <h2 className="text-2xl font-black uppercase mb-2">Payment stuck in Escrow?</h2>

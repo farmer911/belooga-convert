@@ -58,8 +58,46 @@ def login(payload: LoginData):
     if not bcrypt.checkpw(payload.password.encode(), user["password_hash"].encode()):
         raise HTTPException(status_code=401, detail="Email or password wrong")
 
-    token = jwt.encode({"sub": payload.email, "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=24)}, JWT_SECRET, algorithm="HS256")
-    return {"access_token": token, "type": "bearer", "email": payload.email}
+    # Access Token (1 hour TTL)
+    access_token = jwt.encode({"sub": payload.email, "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=1), "type": "access"}, JWT_SECRET, algorithm="HS256")
+    # Refresh Token (10 days TTL)
+    refresh_token = jwt.encode({"sub": payload.email, "exp": datetime.datetime.utcnow() + datetime.timedelta(days=10), "type": "refresh"}, JWT_SECRET, algorithm="HS256")
+    
+    return {
+        "access_token": access_token, 
+        "refresh_token": refresh_token,
+        "token_type": "bearer", 
+        "email": payload.email,
+        "expires_in": 3600
+    }
+
+class RefreshData(BaseModel):
+    refresh_token: str
+
+@app.post("/refresh")
+def refresh_token_endpoint(payload: RefreshData):
+    try:
+        data = jwt.decode(payload.refresh_token, JWT_SECRET, algorithms=["HS256"])
+        if data.get("type") != "refresh":
+            raise HTTPException(status_code=401, detail="Invalid token type")
+        
+        email = data.get("sub")
+        # Issue new Access Token (1 hour)
+        access_token = jwt.encode({"sub": email, "exp": datetime.datetime.utcnow() + datetime.timedelta(hours=1), "type": "access"}, JWT_SECRET, algorithm="HS256")
+        # Issue new Refresh Token (10 days) to allow sliding session
+        new_refresh_token = jwt.encode({"sub": email, "exp": datetime.datetime.utcnow() + datetime.timedelta(days=10), "type": "refresh"}, JWT_SECRET, algorithm="HS256")
+        
+        return {
+            "access_token": access_token,
+            "refresh_token": new_refresh_token,
+            "token_type": "bearer",
+            "expires_in": 3600
+        }
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Refresh token expired")
+    except jwt.PyJWTError:
+        raise HTTPException(status_code=401, detail="Invalid refresh token")
+
 
 @app.post("/facebookLogin")
 def facebook_login(payload: SocialLogin):

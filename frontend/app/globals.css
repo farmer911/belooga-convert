@@ -3,6 +3,7 @@
 @theme {
   --color-brand-main: #5bbbae;
   --color-brand-hover: #497d76;
+  --color-text-main: #252525;
 }
 
 @layer base {

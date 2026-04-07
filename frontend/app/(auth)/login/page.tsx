@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useRouter } from "next/navigation";
+import { useAuthStore } from "@/store/useAuthStore";
 
 async function hashSHA256(message: string) {
   const msgBuffer = new TextEncoder().encode(message);
@@ -15,6 +17,8 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const router = useRouter();
+  const { login } = useAuthStore();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,8 +35,8 @@ export default function LoginPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || "Login failed");
       
-      alert(`Success! Token: ${data.access_token}`);
-      window.location.href = "/dashboard";
+      login(data.access_token, data.refresh_token, { email: data.email });
+      router.push("/profile");
     } catch (err: any) {
       setError(err.message);
     }

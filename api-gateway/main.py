@@ -6,8 +6,18 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 
+from contextlib import asynccontextmanager
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Establish connection pool on startup
+    app.state.client = httpx.AsyncClient(limits=httpx.Limits(max_keepalive_connections=50, max_connections=100))
+    yield
+    # Teardown connection pool on exit
+    await app.state.client.aclose()
+
 limiter = Limiter(key_func=get_remote_address)
-app = FastAPI(title="Beloga API Gateway")
+app = FastAPI(title="Beloga API Gateway", lifespan=lifespan)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
@@ -34,17 +44,17 @@ async def reverse_proxy(request: Request, service: str, path: str):
 
     url = f"{SERVICES[service]}/{path}"
     body = await request.body()
+    client = request.app.state.client
 
-    async with httpx.AsyncClient() as client:
-        try:
-            rp_req = client.build_request(
-                request.method, url, headers=request.headers.raw, content=body
-            )
-            response = await client.send(rp_req, stream=False)
-            return JSONResponse(
-                status_code=response.status_code,
-                content=response.json() if response.content else None,
-                headers=dict(response.headers)
-            )
-        except httpx.ConnectError:
-            return JSONResponse(status_code=503, content={"message": f"{service} is unavailable"})
+    try:
+        rp_req = client.build_request(
+            request.method, url, headers=request.headers.raw, content=body
+        )
+        response = await client.send(rp_req, stream=False)
+        return JSONResponse(
+            status_code=response.status_code,
+            content=response.json() if response.content else None,
+            headers=dict(response.headers)
+        )
+    except httpx.ConnectError:
+        return JSONResponse(status_code=503, content={"message": f"{service} is unavailable"})

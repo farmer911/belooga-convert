@@ -10,6 +10,10 @@ export const metadata: Metadata = {
   description: 'Radical resume building and expert escrow platform.',
 };
 
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
+import { Toaster } from "sonner";
+
 export default function RootLayout({
   children,
 }: {
@@ -17,9 +21,14 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={`${inter.className} bg-background font-sans antialiased text-foreground selection:bg-brand-acid selection:text-black`}>
+      <body className={`${inter.className} bg-background font-sans antialiased text-foreground selection:bg-brand-acid selection:text-black flex flex-col min-h-screen`}>
         <QueryProvider>
-          {children}
+          <Header />
+          <main className="flex-1 mt-[70px]">
+            {children}
+          </main>
+          <Footer />
+          <Toaster richColors position="top-center" />
         </QueryProvider>
       </body>
     </html>
