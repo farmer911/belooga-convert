@@ -1,0 +1,12 @@
+[project]
+name = "api-gateway"
+version = "0.1.0"
+description = "Belooga API Reverse Proxy using FastAPI"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "httpx",
+    "slowapi",
+]

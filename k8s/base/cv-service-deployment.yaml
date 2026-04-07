@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cv-service-deployment
+  labels:
+    app: cv-service
+spec:
+  replicas: 3 # Scalability pattern ready
+  selector:
+    matchLabels:
+      app: cv-service
+  template:
+    metadata:
+      labels:
+        app: cv-service
+    spec:
+      containers:
+      - name: cv-service
+        image: beloga/cv-service:latest
+        ports:
+        - containerPort: 8002
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: beloga-db-secret
+              key: database_url
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cv-service
+spec:
+  selector:
+    app: cv-service
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8002
